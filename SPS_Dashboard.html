@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPS — AI Bottleneck Command Centre</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d14;
+    --surface: #111520;
+    --surface2: #161c2d;
+    --border: rgba(255,255,255,0.07);
+    --accent: #f0a500;
+    --accent2: #e05c2a;
+    --accent3: #2affa8;
+    --danger: #ff3b3b;
+    --warn: #ffaa00;
+    --ok: #2affa8;
+    --text: #e8ecf4;
+    --muted: #6b7694;
+    --mono: 'Share Tech Mono', monospace;
+    --head: 'Barlow Condensed', sans-serif;
+    --body: 'Barlow', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,13,20,0.95);
+    backdrop-filter: blur(8px);
+  }
+  .logo-block { display: flex; align-items: center; gap: 14px; }
+  .logo-badge {
+    width: 38px; height: 38px; border-radius: 6px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--head); font-weight: 900; font-size: 16px; color: #000;
+  }
+  .logo-text h1 {
+    font-family: var(--head); font-weight: 700; font-size: 18px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--text);
+  }
+  .logo-text span {
+    font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 2px;
+  }
+  .header-right { display: flex; align-items: center; gap: 20px; }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 11px; color: var(--accent3);
+    letter-spacing: 1px;
+  }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent3);
+    animation: pulse-dot 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(42,255,168,0.5); }
+    50% { opacity: 0.7; transform: scale(1.3); box-shadow: 0 0 0 6px rgba(42,255,168,0); }
+  }
+  .clock { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .month-nav { display: flex; align-items: center; gap: 8px; }
+  .month-nav button {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 11px;
+    padding: 5px 10px; border-radius: 4px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .month-nav button:hover { border-color: var(--accent); color: var(--accent); }
+  .month-nav .cur-month {
+    font-family: var(--head); font-weight: 700; font-size: 14px;
+    color: var(--accent); min-width: 70px; text-align: center;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 220px 1fr 280px;
+    grid-template-rows: auto auto auto;
+    gap: 14px;
+    padding: 16px 20px;
+    max-width: 1400px; margin: 0 auto;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-line, linear-gradient(90deg, transparent, var(--accent), transparent));
+    opacity: 0.6;
+  }
+  .card-title {
+    font-family: var(--head); font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 2px; color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* ── STATION PANEL (left col) ── */
+  .station-panel { grid-column: 1; grid-row: 1 / 4; }
+  .station-item {
+    margin-bottom: 10px; padding: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+  }
+  .station-item:hover { border-color: rgba(240,165,0,0.4); transform: translateX(2px); }
+  .station-item.active { border-color: var(--accent); }
+  .station-item.bottleneck { border-color: var(--danger); }
+  .station-item.bottleneck::after {
+    content: '▲ BOTTLENECK';
+    position: absolute; top: 6px; right: 8px;
+    font-family: var(--mono); font-size: 8px; color: var(--danger);
+    letter-spacing: 1px;
+    animation: blink 1s step-start infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .station-name {
+    font-family: var(--head); font-weight: 700; font-size: 16px;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .util-bar-wrap { background: rgba(255,255,255,0.06); border-radius: 3px; height: 6px; overflow: hidden; margin-bottom: 6px; }
+  .util-bar {
+    height: 100%; border-radius: 3px;
+    transition: width 0.8s cubic-bezier(.4,0,.2,1), background 0.4s;
+  }
+  .util-num {
+    font-family: var(--mono); font-size: 13px; font-weight: 700;
+    display: flex; justify-content: space-between;
+  }
+  .util-label { font-size: 10px; color: var(--muted); }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow-card { grid-column: 2; grid-row: 1; }
+  .flow-diagram {
+    display: flex; align-items: center; gap: 0;
+    padding: 10px 0;
+  }
+  .flow-node {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 10px;
+    text-align: center;
+    position: relative;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .flow-node:hover { transform: translateY(-2px); }
+  .flow-node.bottleneck-node {
+    border-color: var(--danger);
+    box-shadow: 0 0 20px rgba(255,59,59,0.25);
+  }
+  .flow-node.warn-node { border-color: var(--warn); box-shadow: 0 0 12px rgba(255,170,0,0.15); }
+  .flow-arrow {
+    width: 30px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 18px;
+    position: relative;
+  }
+  .flow-arrow.congested { color: var(--danger); }
+  .flow-wip {
+    position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+    font-family: var(--mono); font-size: 9px;
+    background: var(--danger); color: #fff;
+    padding: 2px 5px; border-radius: 3px; white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .flow-arrow.congested .flow-wip { opacity: 1; }
+  .flow-node-label {
+    font-family: var(--head); font-weight: 700; font-size: 13px;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .flow-node-util {
+    font-family: var(--mono); font-size: 20px; font-weight: 700;
+    margin: 4px 0;
+  }
+  .flow-node-load { font-size: 10px; color: var(--muted); }
+
+  /* ── DEMAND MIX ── */
+  .demand-card { grid-column: 2; grid-row: 2; --accent-line: linear-gradient(90deg, transparent, var(--accent3), transparent); }
+  .product-row {
+    display: grid; grid-template-columns: 60px 1fr 80px 80px;
+    align-items: center; gap: 10px;
+    margin-bottom: 10px; padding: 10px;
+    background: var(--surface2); border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .prod-badge {
+    font-family: var(--head); font-weight: 900; font-size: 22px;
+    letter-spacing: -1px;
+  }
+  .prod-a { color: #4da6ff; }
+  .prod-b { color: #b86dff; }
+  .prod-c { color: var(--accent); }
+  .prod-bar-track { height: 8px; background: rgba(255,255,255,0.07); border-radius: 4px; overflow: hidden; }
+  .prod-bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+  .prod-units { font-family: var(--mono); font-size: 12px; text-align: right; }
+  .prod-share { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; }
+
+  /* ── TIMELINE ── */
+  .timeline-card { grid-column: 2; grid-row: 3; --accent-line: linear-gradient(90deg, transparent, var(--accent2), transparent); }
+  .timeline-wrap {
+    position: relative;
+    display: flex; align-items: flex-end; gap: 3px;
+    height: 80px; padding-top: 10px;
+  }
+  .tl-bar-group {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    cursor: pointer;
+  }
+  .tl-bar {
+    width: 100%; border-radius: 3px 3px 0 0;
+    transition: all 0.4s ease;
+    position: relative;
+  }
+  .tl-bar-group.active .tl-bar { filter: brightness(1.3); }
+  .tl-bar-group.active::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: var(--accent);
+    border-radius: 1px;
+  }
+  .tl-bar-group { position: relative; }
+  .tl-label {
+    font-family: var(--mono); font-size: 8px; color: var(--muted);
+    margin-top: 4px; white-space: nowrap;
+  }
+  .tl-threshold {
+    position: absolute; left: 0; right: 0;
+    border-top: 1px dashed rgba(255,59,59,0.4);
+    pointer-events: none;
+  }
+  .tl-threshold-label {
+    position: absolute; right: 0; top: -14px;
+    font-family: var(--mono); font-size: 8px; color: rgba(255,59,59,0.6);
+  }
+
+  /* ── ALERTS ── */
+  .alerts-panel { grid-column: 3; grid-row: 1 / 3; }
+  .alert-item {
+    padding: 10px 12px; margin-bottom: 8px;
+    border-radius: 6px; border-left: 3px solid;
+    background: var(--surface2);
+    animation: slideIn 0.4s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(10px); } }
+  .alert-item.critical { border-color: var(--danger); }
+  .alert-item.warning { border-color: var(--warn); }
+  .alert-item.info { border-color: var(--accent3); }
+  .alert-time { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+  .alert-msg { font-size: 12px; margin-top: 3px; line-height: 1.4; }
+  .alert-tag {
+    display: inline-block; margin-top: 4px;
+    font-family: var(--mono); font-size: 9px; padding: 1px 5px;
+    border-radius: 3px; letter-spacing: 1px;
+  }
+  .tag-critical { background: rgba(255,59,59,0.15); color: var(--danger); }
+  .tag-warn { background: rgba(255,170,0,0.15); color: var(--warn); }
+  .tag-ok { background: rgba(42,255,168,0.12); color: var(--accent3); }
+
+  /* ── KPI ROW ── */
+  .kpi-panel { grid-column: 3; grid-row: 3; }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi-box {
+    background: var(--surface2); border-radius: 6px;
+    border: 1px solid var(--border);
+    padding: 10px; text-align: center;
+  }
+  .kpi-val {
+    font-family: var(--head); font-weight: 900; font-size: 28px;
+    line-height: 1; letter-spacing: -1px;
+  }
+  .kpi-unit { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; }
+  .kpi-lbl { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  /* Options comparison */
+  .options-row {
+    grid-column: 1 / 4;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .option-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    position: relative; overflow: hidden;
+  }
+  .option-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .option-a::before { background: linear-gradient(90deg, #4da6ff, #7bc8ff); }
+  .option-b::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .option-badge {
+    font-family: var(--head); font-weight: 900; font-size: 38px;
+    letter-spacing: -2px; opacity: 0.12;
+    position: absolute; right: 12px; bottom: 8px;
+  }
+  .option-title { font-family: var(--head); font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .option-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 12px; }
+  .option-metrics { display: flex; gap: 10px; flex-wrap: wrap; }
+  .opt-metric {
+    background: var(--surface2); border-radius: 5px; padding: 7px 10px;
+    border: 1px solid var(--border); flex: 1; min-width: 80px;
+  }
+  .opt-metric-val { font-family: var(--mono); font-size: 14px; font-weight: 700; }
+  .opt-metric-lbl { font-size: 9px; color: var(--muted); margin-top: 2px; }
+  .opt-pros { margin-top: 10px; }
+  .opt-pros li {
+    font-size: 11px; color: var(--muted); padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+    list-style: none; padding-left: 14px; position: relative;
+  }
+  .opt-pros li::before { content: '→'; position: absolute; left: 0; color: var(--accent3); }
+  .opt-cons li::before { content: '!'; position: absolute; left: 0; color: var(--warn); }
+
+  .rec-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(42,255,168,0.1); border: 1px solid var(--accent3);
+    border-radius: 20px; padding: 4px 10px;
+    font-family: var(--mono); font-size: 10px; color: var(--accent3);
+    letter-spacing: 1px; margin-top: 10px;
+  }
+
+  /* Tooltip */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+    background: #1e2535; border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 10px; color: var(--text);
+    padding: 5px 8px; border-radius: 4px; white-space: nowrap; z-index: 100;
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-block">
+    <div class="logo-badge">SPS</div>
+    <div class="logo-text">
+      <h1>Shakti Precision Systems</h1>
+      <span>AI BOTTLENECK COMMAND CENTRE · JAMSHEDPUR OPS</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>LIVE SIM</div>
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="month-nav">
+      <button onclick="prevMonth()">◀</button>
+      <div class="cur-month" id="cur-month-label">M-3</div>
+      <button onclick="nextMonth()">▶</button>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+
+  <!-- LEFT: STATIONS -->
+  <div class="card station-panel">
+    <div class="card-title">Workstation Status</div>
+    <div id="stations-list"></div>
+    <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border)">
+      <div class="card-title">Setup Impact</div>
+      <div style="background:var(--surface2);border-radius:6px;padding:10px;border:1px solid var(--border)">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px">PER MONTH (10 SWITCHES)</div>
+        <div style="font-family:var(--head);font-weight:700;font-size:22px;color:var(--warn)">−450 min</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px">Effective capacity reduced by ~2.1%</div>
+        <div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.07);border-radius:2px;overflow:hidden">
+          <div style="height:100%;width:97.9%;background:linear-gradient(90deg,var(--ok),var(--warn));border-radius:2px"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:3px">
+          <span>0</span><span>21,120 min</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER TOP: FLOW -->
+  <div class="card flow-card">
+    <div class="card-title">Production Flow — Constraint Migration View</div>
+    <div class="flow-diagram" id="flow-diagram"></div>
+  </div>
+
+  <!-- RIGHT: ALERTS -->
+  <div class="card alerts-panel" style="--accent-line: linear-gradient(90deg, transparent, var(--danger), transparent)">
+    <div class="card-title">Live Alerts & Signals</div>
+    <div id="alerts-list"></div>
+  </div>
+
+  <!-- CENTER MID: DEMAND -->
+  <div class="card demand-card">
+    <div class="card-title">Demand Mix — Product Distribution</div>
+    <div id="demand-mix"></div>
+  </div>
+
+  <!-- RIGHT BOTTOM: KPI -->
+  <div class="card kpi-panel">
+    <div class="card-title">Key Metrics</div>
+    <div class="kpi-grid" id="kpi-grid"></div>
+  </div>
+
+  <!-- CENTER BOTTOM: TIMELINE -->
+  <div class="card timeline-card" style="grid-column:2;grid-row:3">
+    <div class="card-title">12-Month Bottleneck Timeline — Assembly Utilization</div>
+    <div class="timeline-wrap" id="timeline"></div>
+  </div>
+
+  <!-- OPTIONS ROW -->
+  <div class="options-row">
+    <div class="option-card option-a">
+      <div class="option-badge">A</div>
+      <div class="option-title">Option A — Capacity Expansion</div>
+      <div class="option-sub">₹5 CRORE CAPEX · CNC + TESTING EQUIPMENT</div>
+      <div class="option-metrics">
+        <div class="opt-metric"><div class="opt-metric-val" style="color:#4da6ff">₹5Cr</div><div class="opt-metric-lbl">Investment</div></div>
+        <div class="opt-metric"><div class="opt-metric-val" style="color:var(--warn)">18–24</div><div class="opt-metric-lbl">ROI months</div></div>
+        <div class="opt-metric"><div class="opt-metric-val" style="color:var(--warn)">Low</div><div class="opt-metric-lbl">Flexibility</div></div>
+        <div class="opt-metric"><div class="opt-metric-val" style="color:#4da6ff">High</div><div class="opt-metric-lbl">Certainty</div></div>
+      </div>
+      <ul class="opt-pros" style="margin-top:10px">
+        <li>Immediate throughput relief at stressed stations</li>
+        <li>No behavioral change required from workforce</li>
+        <li style="color:var(--warn)">Risk of underutilization during demand downturns</li>
+        <li style="color:var(--warn)">Does not resolve variability — treats symptoms</li>
+      </ul>
+    </div>
+    <div class="option-card option-b">
+      <div class="option-badge">B</div>
+      <div class="option-title">Option B — AI Dynamic Scheduling</div>
+      <div class="option-sub">₹50 LAKH · INTELLIGENT SEQUENCING ENGINE</div>
+      <div class="option-metrics">
+        <div class="opt-metric"><div class="opt-metric-val" style="color:var(--accent)">₹50L</div><div class="opt-metric-lbl">Investment</div></div>
+        <div class="opt-metric"><div class="opt-metric-val" style="color:var(--accent3)">6–9</div><div class="opt-metric-lbl">ROI months</div></div>
+        <div class="opt-metric"><div class="opt-metric-val" style="color:var(--accent3)">High</div><div class="opt-metric-lbl">Flexibility</div></div>
+        <div class="opt-metric"><div class="opt-metric-val" style="color:var(--accent3)">+30%</div><div class="opt-metric-lbl">Setup savings</div></div>
+      </div>
+      <ul class="opt-pros" style="margin-top:10px">
+        <li>Addresses root cause — variability and sequencing</li>
+        <li>Predictive bottleneck detection 2–3 weeks ahead</li>
+        <li style="color:var(--warn)">Requires IoT integration and data maturity</li>
+        <li style="color:var(--warn)">Change management and retraining needed</li>
+      </ul>
+      <div class="rec-chip">✦ RECOMMENDED BY ANALYSIS</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── DATA ──
+const CAPACITY = 21120;
+const TIMES = {
+  A: [6,5,3,2],
+  B: [10,12,5,3],
+  C: [14,16,9,4]
+};
+const STATIONS = ['Machining','Assembly','Testing','Packaging'];
+
+const MONTHLY_DATA = [
+  {m:'M-01', A:3500, B:1800, C:800},
+  {m:'M-02', A:3600, B:1700, C:900},
+  {m:'M-03', A:3400, B:1900, C:850},
+  {m:'M-04', A:3200, B:2000, C:1000},
+  {m:'M-05', A:3000, B:2050, C:1100},
+  {m:'M-06', A:2900, B:2100, C:1200},
+  {m:'M-07', A:3300, B:1850, C:950},
+  {m:'M-08', A:3700, B:1650, C:900},
+  {m:'M-09', A:3800, B:1600, C:950},
+  {m:'M-10', A:3500, B:1800, C:1000},
+  {m:'M-11', A:3300, B:1900, C:1050},
+  {m:'M-12', A:3200, B:2000, C:1100},
+];
+
+let currentMonth = 2; // Month 3 (index 2)
+
+function calcUtil(d) {
+  return STATIONS.map((_, i) => {
+    const load = d.A * TIMES.A[i] + d.B * TIMES.B[i] + d.C * TIMES.C[i];
+    return {load, util: (load / CAPACITY) * 100};
+  });
+}
+
+function getColor(util) {
+  if (util > 200) return 'var(--danger)';
+  if (util > 130) return 'var(--warn)';
+  if (util > 100) return '#ffcc44';
+  return 'var(--ok)';
+}
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-IN',{hour12:false});
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ── RENDER FUNCTIONS ──
+function renderAll() {
+  const d = MONTHLY_DATA[currentMonth];
+  const utils = calcUtil(d);
+  const maxUtil = Math.max(...utils.map(u=>u.util));
+  const bottleneckIdx = utils.findIndex(u=>u.util===maxUtil);
+
+  document.getElementById('cur-month-label').textContent = d.m;
+
+  renderStations(utils, bottleneckIdx);
+  renderFlow(utils, bottleneckIdx, d);
+  renderDemand(d);
+  renderTimeline();
+  renderAlerts(utils, bottleneckIdx, d);
+  renderKPIs(utils, bottleneckIdx, d);
+}
+
+function renderStations(utils, bottleneckIdx) {
+  const html = utils.map((u, i) => {
+    const pct = Math.min(u.util, 300);
+    const w = Math.min(pct / 300 * 100, 100);
+    const col = getColor(u.util);
+    const isBot = i === bottleneckIdx;
+    return `
+      <div class="station-item ${isBot?'bottleneck':''}">
+        <div class="station-name" style="color:${col}">${STATIONS[i]}</div>
+        <div class="util-bar-wrap">
+          <div class="util-bar" style="width:${w}%;background:${col}"></div>
+        </div>
+        <div class="util-num">
+          <span style="color:${col}">${u.util.toFixed(1)}%</span>
+          <span class="util-label">${Math.round(u.load).toLocaleString()} min</span>
+        </div>
+        <div class="util-label" style="margin-top:2px">UTILIZATION · LOAD</div>
+      </div>`;
+  }).join('');
+  document.getElementById('stations-list').innerHTML = html;
+}
+
+function renderFlow(utils, bottleneckIdx, d) {
+  const total = d.A + d.B + d.C;
+  let html = '';
+  utils.forEach((u, i) => {
+    const col = getColor(u.util);
+    const isBot = i === bottleneckIdx;
+    const isWarn = u.util > 130 && !isBot;
+    html += `<div class="flow-node ${isBot?'bottleneck-node':isWarn?'warn-node':''}" data-tip="${STATIONS[i]}: ${u.util.toFixed(1)}% utilized">
+      <div class="flow-node-label" style="color:${col}">${STATIONS[i]}</div>
+      <div class="flow-node-util" style="color:${col}">${u.util.toFixed(0)}%</div>
+      <div class="flow-node-load">${Math.round(u.load/1000)}k min load</div>
+    </div>`;
+    if (i < utils.length - 1) {
+      const nextBot = i + 1 === bottleneckIdx;
+      html += `<div class="flow-arrow ${isBot||nextBot?'congested':''}">
+        <div class="flow-wip">WIP↑</div>
+        →
+      </div>`;
+    }
+  });
+  document.getElementById('flow-diagram').innerHTML = html;
+}
+
+function renderDemand(d) {
+  const total = d.A + d.B + d.C;
+  const ev_pct = (d.C / total * 100).toFixed(1);
+  const maxU = Math.max(d.A, d.B, d.C);
+  const products = [
+    {key:'A', val:d.A, col:'#4da6ff', label:'Product A'},
+    {key:'B', val:d.B, col:'#b86dff', label:'Product B'},
+    {key:'C', val:d.C, col:'var(--accent)', label:'Product C (EV)'},
+  ];
+  let html = products.map(p => `
+    <div class="product-row">
+      <div class="prod-badge prod-${p.key.toLowerCase()}">${p.key}</div>
+      <div>
+        <div style="font-size:11px;margin-bottom:4px">${p.label}</div>
+        <div class="prod-bar-track">
+          <div class="prod-bar-fill" style="width:${p.val/maxU*100}%;background:${p.col}"></div>
+        </div>
+      </div>
+      <div class="prod-units">${p.val.toLocaleString()}<span style="font-size:9px;color:var(--muted)"> u</span></div>
+      <div class="prod-share">${(p.val/total*100).toFixed(1)}<span style="font-size:9px;color:var(--muted)">%</span></div>
+    </div>`).join('');
+  html += `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);margin-top:4px">
+    <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">TOTAL DEMAND</span>
+    <span style="font-family:var(--mono);font-size:10px;color:var(--text)">${total.toLocaleString()} units &nbsp;|&nbsp; EV Mix: <span style="color:var(--accent)">${ev_pct}%</span></span>
+  </div>`;
+  document.getElementById('demand-mix').innerHTML = html;
+}
+
+function renderTimeline() {
+  const allAssemblyUtils = MONTHLY_DATA.map(d => {
+    const load = d.A * TIMES.A[1] + d.B * TIMES.B[1] + d.C * TIMES.C[1];
+    return (load / CAPACITY) * 100;
+  });
+  const maxU = Math.max(...allAssemblyUtils);
+  const wrap = document.getElementById('timeline');
+  const containerH = 80;
+  const threshold = 100; // 100% threshold line
+  const thresholdY = ((1 - threshold / (maxU * 1.1)) * (containerH - 20));
+
+  let html = `<div class="tl-threshold" style="bottom:${containerH - thresholdY - 20}px">
+    <span class="tl-threshold-label">100% cap</span></div>`;
+
+  allAssemblyUtils.forEach((u, i) => {
+    const barH = Math.round((u / (maxU * 1.1)) * (containerH - 20));
+    const col = getColor(u);
+    const active = i === currentMonth ? 'active' : '';
+    html += `<div class="tl-bar-group ${active}" onclick="jumpToMonth(${i})">
+      <div class="tl-bar" style="height:${barH}px;background:${col}" data-tip="${MONTHLY_DATA[i].m}: ${u.toFixed(0)}%"></div>
+      <div class="tl-label">${MONTHLY_DATA[i].m}</div>
+    </div>`;
+  });
+  wrap.innerHTML = html;
+}
+
+function renderAlerts(utils, bottleneckIdx, d) {
+  const alerts = [];
+  const now = new Date().toLocaleTimeString('en-IN',{hour12:false});
+  // Bottleneck alert
+  alerts.push({
+    type:'critical',
+    time: now,
+    msg: `${STATIONS[bottleneckIdx]} is the active bottleneck at ${utils[bottleneckIdx].util.toFixed(1)}% utilization — system throughput constrained.`,
+    tag:'CRITICAL'
+  });
+  // High machining
+  if (utils[0].util > 200) {
+    alerts.push({type:'warning', time: now,
+      msg: `Machining at ${utils[0].util.toFixed(1)}% — approaching critical overload. Risk of upstream WIP accumulation.`,
+      tag:'WARNING'});
+  }
+  // EV spike
+  const ev_pct = (d.C/(d.A+d.B+d.C)*100);
+  if (ev_pct > 17) {
+    alerts.push({type:'critical', time: now,
+      msg: `EV Mix at ${ev_pct.toFixed(1)}% — Product C demand spike detected. Testing constraint risk elevated.`,
+      tag:'EV SPIKE'});
+  } else if (ev_pct > 14) {
+    alerts.push({type:'warning', time: now,
+      msg: `EV Mix at ${ev_pct.toFixed(1)}% — monitoring Product C load on Assembly and Testing.`,
+      tag:'WATCH'});
+  }
+  // Packaging OK
+  if (utils[3].util < 90) {
+    alerts.push({type:'info', time: now,
+      msg: `Packaging operating at ${utils[3].util.toFixed(1)}% — available as buffer. No action required.`,
+      tag:'NOMINAL'});
+  }
+  // AI recommendation
+  alerts.push({type:'info', time: now,
+    msg: `AI Scheduler: Batch A→B sequence recommended to reduce setup time by ~30% this cycle.`,
+    tag:'AI REC'});
+
+  const tagClass = {critical:'tag-critical', warning:'tag-warn', info:'tag-ok'};
+  document.getElementById('alerts-list').innerHTML = alerts.map(a => `
+    <div class="alert-item ${a.type}">
+      <div class="alert-time">${a.time}</div>
+      <div class="alert-msg">${a.msg}</div>
+      <span class="alert-tag ${tagClass[a.type]}">${a.tag}</span>
+    </div>`).join('');
+}
+
+function renderKPIs(utils, bottleneckIdx, d) {
+  const total = d.A + d.B + d.C;
+  const ev_pct = (d.C/total*100);
+  const botUtil = utils[bottleneckIdx].util;
+  const avgUtil = utils.reduce((s,u)=>s+u.util,0)/4;
+  const kpis = [
+    {val: botUtil.toFixed(0)+'%', unit:'utilization', lbl:'Peak Constraint', col: getColor(botUtil)},
+    {val: total.toLocaleString(), unit:'units/mo', lbl:'Total Demand', col:'var(--text)'},
+    {val: ev_pct.toFixed(1)+'%', unit:'ev mix', lbl:'Product C Share', col: ev_pct>17?'var(--danger)':ev_pct>14?'var(--warn)':'var(--accent)'},
+    {val: avgUtil.toFixed(0)+'%', unit:'avg util', lbl:'Plant Average', col: getColor(avgUtil)},
+  ];
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k=>`
+    <div class="kpi-box">
+      <div class="kpi-val" style="color:${k.col}">${k.val}</div>
+      <div class="kpi-unit">${k.unit}</div>
+      <div class="kpi-lbl">${k.lbl}</div>
+    </div>`).join('');
+}
+
+// ── NAV ──
+function prevMonth() {
+  currentMonth = (currentMonth - 1 + 12) % 12;
+  renderAll();
+}
+function nextMonth() {
+  currentMonth = (currentMonth + 1) % 12;
+  renderAll();
+}
+function jumpToMonth(i) {
+  currentMonth = i;
+  renderAll();
+}
+
+// Init
+renderAll();
+// Auto-advance simulation every 5s
+setInterval(() => {
+  currentMonth = (currentMonth + 1) % 12;
+  renderAll();
+}, 6000);
+</script>
+</body>
+</html>
